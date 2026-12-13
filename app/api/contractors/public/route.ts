@@ -10,8 +10,9 @@ type PublicContractor = {
 // Cache for 60 seconds — talent browse doesn't need real-time updates
 export const revalidate = 60
 
+// Public, anonymized, cached data: any origin may read it (covers staffingatlas.com and www).
 const CORS = {
-  'Access-Control-Allow-Origin': 'https://staffingatlas.com',
+  'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, OPTIONS',
 }
 
