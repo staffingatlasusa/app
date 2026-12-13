@@ -1,14 +1,17 @@
 import { NextResponse } from 'next/server'
+import { APP_URL } from '@/lib/app-url'
 import { createClient, createAdminClient } from '@/lib/supabase/server'
 import { sendRawEmail } from '@/lib/admin/email'
+import { escapeHtml } from '@/lib/html'
 
-const APP = 'https://staffingatlas.online'
+const APP = APP_URL
 
+// title and body are plain text (they carry user-entered names, titles, messages) — always escaped.
 function wrap(title: string, body: string, cta?: { label: string; href: string }) {
   return `<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:32px 24px">
     <div style="font-size:22px;font-weight:900;color:#0D1F3C;margin-bottom:24px">Staffing<span style="color:#F4A020">Atlas</span></div>
-    <h2 style="color:#0D1F3C;font-size:18px;margin:0 0 12px">${title}</h2>
-    <p style="color:#374151;font-size:14px;line-height:1.7;margin:0 0 24px">${body}</p>
+    <h2 style="color:#0D1F3C;font-size:18px;margin:0 0 12px">${escapeHtml(title)}</h2>
+    <p style="color:#374151;font-size:14px;line-height:1.7;margin:0 0 24px">${escapeHtml(body)}</p>
     ${cta ? `<a href="${cta.href}" style="display:inline-block;background:#1B3A6B;color:#fff;font-weight:700;font-size:14px;padding:12px 24px;border-radius:8px;text-decoration:none">${cta.label}</a>` : ''}
     <p style="color:#9CA3AF;font-size:11px;margin-top:32px">© ${new Date().getFullYear()} StaffingAtlas — an AIO Technologies company</p>
   </div>`

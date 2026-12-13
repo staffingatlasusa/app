@@ -30,7 +30,8 @@ export default function LoginPage() {
     e.preventDefault()
     setResetLoading(true)
     await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/reset-password`,
+      // Exchange the recovery code server-side first, so /reset-password opens with a session.
+      redirectTo: `${window.location.origin}/api/auth/callback?next=/reset-password`,
     })
     setResetLoading(false)
     setResetSent(true)

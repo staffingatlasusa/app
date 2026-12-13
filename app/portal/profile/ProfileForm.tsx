@@ -77,7 +77,8 @@ export default function ProfileForm({ userId, email, profile }: { userId: string
       bio: form.bio.trim() || null,
       hourly_rate: form.hourly_rate ? parseFloat(form.hourly_rate) : null,
       skills: form.skills.split(',').map(s => s.trim()).filter(Boolean),
-      status: profile?.status ?? 'pending',
+      // Status is set by admins only; new profiles start pending, updates never touch it.
+      ...(profile ? {} : { status: 'pending' }),
       photo_url: photoUrl || null,
       cv_path: cvPath || null,
       linkedin_url: form.linkedin_url.trim() || null,
