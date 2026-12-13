@@ -27,6 +27,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
 export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
   const session = await getAdminSession()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (session.role !== 'superadmin') return NextResponse.json({ error: 'Superadmin only' }, { status: 403 })
 
   const db = createAdminClient()
   const { data: contractor } = await db.from('contractors').select('name, email').eq('id', params.id).maybeSingle()

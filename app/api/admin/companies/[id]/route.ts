@@ -15,6 +15,10 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     if (key in body) updates[key] = body[key] === '' ? null : body[key]
   }
   if (Object.keys(updates).length === 0) return NextResponse.json({ error: 'Nothing to update' }, { status: 400 })
+  // Plan and trial changes affect billing — superadmin only
+  if (('plan' in updates || 'trial_ends' in updates) && session.role !== 'superadmin') {
+    return NextResponse.json({ error: 'Only a superadmin can change plans or trials' }, { status: 403 })
+  }
 
   const db = createAdminClient()
   const { error } = await db.from('companies').update(updates).eq('id', params.id)
@@ -38,6 +42,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
 export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
   const session = await getAdminSession()
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (session.role !== 'superadmin') return NextResponse.json({ error: 'Superadmin only' }, { status: 403 })
 
   const db = createAdminClient()
   const { data: company } = await db.from('companies').select('name').eq('id', params.id).maybeSingle()

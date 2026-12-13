@@ -50,6 +50,7 @@ export async function middleware(request: NextRequest) {
     || pathname.startsWith('/api/admin')
     || pathname === '/api/stripe/webhook'
     || pathname === '/api/contractors/public'
+    || pathname === '/robots.txt'
 
   if (!user && !isPublic) {
     const url = request.nextUrl.clone()

@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server'
+import { APP_URL } from '@/lib/app-url'
 import { createClient, createAdminClient } from '@/lib/supabase/server'
 import { stripe, PLANS, type PlanKey } from '@/lib/stripe'
 
-const APP = 'https://staffingatlas.online'
+const APP = APP_URL
 
 export async function POST(request: Request) {
   const supabase = await createClient()

@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server'
+import { APP_URL } from '@/lib/app-url'
 import { createClient, createAdminClient } from '@/lib/supabase/server'
 import { sendRawEmail } from '@/lib/admin/email'
 import { escapeHtml } from '@/lib/html'
 
-const APP = 'https://staffingatlas.online'
+const APP = APP_URL
 
 /** POST — owner invites a manager by email. */
 export async function POST(request: Request) {

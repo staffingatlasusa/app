@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { APP_URL } from '@/lib/app-url'
 import { createClient, createAdminClient } from '@/lib/supabase/server'
 import { stripe } from '@/lib/stripe'
 
@@ -17,7 +18,7 @@ export async function POST() {
 
   const session = await stripe.billingPortal.sessions.create({
     customer: company.stripe_customer_id,
-    return_url: 'https://staffingatlas.online/settings',
+    return_url: `${APP_URL}/settings`,
   })
 
   return NextResponse.json({ url: session.url })

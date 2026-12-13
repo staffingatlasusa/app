@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server'
+import { APP_URL } from '@/lib/app-url'
 import { createClient, createAdminClient } from '@/lib/supabase/server'
 import { sendRawEmail } from '@/lib/admin/email'
 import { escapeHtml } from '@/lib/html'
 
-const APP = 'https://staffingatlas.online'
+const APP = APP_URL
 
 // title and body are plain text (they carry user-entered names, titles, messages) — always escaped.
 function wrap(title: string, body: string, cta?: { label: string; href: string }) {

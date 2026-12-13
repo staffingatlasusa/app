@@ -20,8 +20,19 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 })
     }
 
+    // Lockout: 5 failed attempts in 15 minutes blocks this account for the rest of the window
+    const ip = request.headers.get('x-forwarded-for') ?? 'unknown'
+    const since = new Date(Date.now() - 15 * 60 * 1000).toISOString()
+    const { count: failures } = await db.from('admin_audit_log')
+      .select('id', { count: 'exact', head: true })
+      .eq('admin_user_id', admin.id).eq('action', 'admin_login_failed').gte('created_at', since)
+    if ((failures ?? 0) >= 5) {
+      return NextResponse.json({ error: 'Too many attempts — try again in 15 minutes' }, { status: 429 })
+    }
+
     const valid = await bcrypt.compare(password, admin.password_hash)
     if (!valid) {
+      await writeAuditLog({ adminId: admin.id, action: 'admin_login_failed', ipAddress: ip })
       return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 })
     }
 
@@ -34,7 +45,6 @@ export async function POST(request: Request) {
       role: admin.role,
     })
 
-    const ip = request.headers.get('x-forwarded-for') ?? 'unknown'
     await writeAuditLog({ adminId: admin.id, action: 'admin_login', ipAddress: ip })
 
     const response = NextResponse.json({ ok: true })
