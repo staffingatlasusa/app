@@ -2,8 +2,14 @@ import { SignJWT, jwtVerify } from 'jose'
 import { cookies } from 'next/headers'
 import { createAdminClient } from '@/lib/supabase/server'
 
-const secret = new TextEncoder().encode(process.env.ADMIN_JWT_SECRET!)
 const COOKIE = 'admin_session'
+
+// Fail closed: never sign or verify with a missing secret (it would encode as "undefined").
+function getSecret(): Uint8Array {
+  const raw = process.env.ADMIN_JWT_SECRET
+  if (!raw) throw new Error('ADMIN_JWT_SECRET is not set')
+  return new TextEncoder().encode(raw)
+}
 
 export type AdminSession = {
   id: string
@@ -17,12 +23,12 @@ export async function signAdminToken(payload: AdminSession): Promise<string> {
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setExpirationTime(process.env.ADMIN_JWT_EXPIRY ?? '8h')
-    .sign(secret)
+    .sign(getSecret())
 }
 
 export async function verifyAdminToken(token: string): Promise<AdminSession | null> {
   try {
-    const { payload } = await jwtVerify(token, secret)
+    const { payload } = await jwtVerify(token, getSecret())
     return payload as unknown as AdminSession
   } catch {
     return null

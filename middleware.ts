@@ -1,22 +1,20 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { jwtVerify } from 'jose'
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
 
-  // Admin routes — JWT cookie check (lightweight, no jose in edge)
+  // Admin routes — separate JWT auth (admin_session cookie)
   if (pathname.startsWith('/admin')) {
     if (pathname.startsWith('/admin/login')) return NextResponse.next()
     const token = request.cookies.get('admin_session')?.value
     if (!token) return NextResponse.redirect(new URL('/admin/login', request.url))
-    // Validate JWT structure — full verify happens in server components via jose (Node runtime)
-    const parts = token.split('.')
-    if (parts.length !== 3) return NextResponse.redirect(new URL('/admin/login', request.url))
+    // Verify signature + expiry here (jose runs on Edge). Admin pages rely on this check.
+    const secret = process.env.ADMIN_JWT_SECRET
+    if (!secret) return NextResponse.redirect(new URL('/admin/login', request.url))
     try {
-      const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')))
-      if (payload.exp && payload.exp < Math.floor(Date.now() / 1000)) {
-        return NextResponse.redirect(new URL('/admin/login', request.url))
-      }
+      await jwtVerify(token, new TextEncoder().encode(secret))
     } catch {
       return NextResponse.redirect(new URL('/admin/login', request.url))
     }
@@ -44,7 +42,14 @@ export async function middleware(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser()
   const isAuth = pathname.startsWith('/login') || pathname.startsWith('/signup')
-  const isPublic = pathname === '/' || isAuth || pathname.startsWith('/api/auth') || pathname.startsWith('/api/admin')
+  // Routes reachable without a platform session. /api/admin/* checks the admin JWT itself;
+  // the Stripe webhook verifies its signature; /api/contractors/public feeds staffingatlas.com/talent.
+  const isPublic = pathname === '/' || isAuth
+    || pathname.startsWith('/reset-password')
+    || pathname.startsWith('/api/auth')
+    || pathname.startsWith('/api/admin')
+    || pathname === '/api/stripe/webhook'
+    || pathname === '/api/contractors/public'
 
   if (!user && !isPublic) {
     const url = request.nextUrl.clone()
